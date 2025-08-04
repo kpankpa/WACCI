@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:iconly/iconly.dart';
+import '../../providers/auth_provider.dart';
+import '../../models/user_model.dart';
+import '../home/home_screen.dart';
+import '../search/search_screen.dart';
+import '../profile/profile_screen.dart';
+import '../admin/admin_main_screen.dart';
+import '../../config/theme.dart';
+
+class MainScreen extends ConsumerStatefulWidget {
+  const MainScreen({super.key});
+
+  @override
+  ConsumerState<MainScreen> createState() => _MainScreenState();
+}
+
+class _MainScreenState extends ConsumerState<MainScreen> {
+  int _currentIndex = 0;
+
+  final List<Widget> _screens = [
+    const HomeScreen(),
+    const SearchScreen(isInTabView: true),
+    const ProfileScreen(isInTabView: true),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final user = ref.watch(currentUserProvider);
+
+    // Check if user is admin and redirect to admin interface
+    if (user?.role == UserRole.admin) {
+      return const AdminMainScreen();
+    }
+
+    return Scaffold(
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _screens,
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        type: BottomNavigationBarType.fixed,
+        currentIndex: _currentIndex,
+        onTap: (index) {
+          setState(() {
+            _currentIndex = index;
+          });
+        },
+        selectedItemColor: AppTheme.primaryGreen,
+        unselectedItemColor: AppTheme.textSecondary,
+        items: [
+          const BottomNavigationBarItem(
+            icon: Icon(IconlyLight.home),
+            activeIcon: Icon(IconlyBold.home),
+            label: 'Home',
+          ),
+          const BottomNavigationBarItem(
+            icon: Icon(IconlyLight.search),
+            activeIcon: Icon(IconlyBold.search),
+            label: 'Search',
+          ),
+          const BottomNavigationBarItem(
+            icon: Icon(IconlyLight.profile),
+            activeIcon: Icon(IconlyBold.profile),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+}
