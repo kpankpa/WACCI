@@ -86,14 +86,17 @@ class _EnhancedCheckoutScreenState extends ConsumerState<EnhancedCheckoutScreen>
           const SizedBox(width: 16),
           const AppLogo(size: 28),
           const SizedBox(width: 8),
-          Text(
-            'Secure Checkout',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textPrimary,
+          Expanded(
+            child: Text(
+              'Secure Checkout',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textPrimary,
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
           // Security badge
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

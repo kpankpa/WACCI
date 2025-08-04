@@ -145,6 +145,8 @@ class CategoryCard extends StatelessWidget {
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 ),
                 textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -185,22 +187,27 @@ class TrustIndicators extends StatelessWidget {
             const SizedBox(height: 16),
           ],
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _buildTrustItem(
-                icon: Icons.security,
-                title: 'Secure',
-                subtitle: 'Payment',
+              Expanded(
+                child: _buildTrustItem(
+                  icon: Icons.security,
+                  title: 'Secure',
+                  subtitle: 'Payment',
+                ),
               ),
-              _buildTrustItem(
-                icon: IconlyBold.location,
-                title: 'Ghana-wide',
-                subtitle: 'Delivery',
+              Expanded(
+                child: _buildTrustItem(
+                  icon: IconlyBold.location,
+                  title: 'Ghana-wide',
+                  subtitle: 'Delivery',
+                ),
               ),
-              _buildTrustItem(
-                icon: IconlyBold.star,
-                title: 'WACCI',
-                subtitle: 'Certified',
+              Expanded(
+                child: _buildTrustItem(
+                  icon: IconlyBold.star,
+                  title: 'WACCI',
+                  subtitle: 'Certified',
+                ),
               ),
             ],
           ),
@@ -237,6 +244,8 @@ class TrustIndicators extends StatelessWidget {
             color: AppTheme.textPrimary,
             fontSize: 12,
           ),
+          textAlign: TextAlign.center,
+          overflow: TextOverflow.ellipsis,
         ),
         Text(
           subtitle,
@@ -244,6 +253,8 @@ class TrustIndicators extends StatelessWidget {
             color: AppTheme.textSecondary,
             fontSize: 10,
           ),
+          textAlign: TextAlign.center,
+          overflow: TextOverflow.ellipsis,
         ),
       ],
     );
