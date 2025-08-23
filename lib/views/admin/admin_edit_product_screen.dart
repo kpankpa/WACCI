@@ -83,7 +83,6 @@ class _AdminEditProductScreenState extends ConsumerState<AdminEditProductScreen>
       final result = await FilePicker.platform.pickFiles(
         type: FileType.image,
         allowMultiple: true,
-        allowedExtensions: ['jpg', 'jpeg', 'png'],
         withData: true,
       );
 

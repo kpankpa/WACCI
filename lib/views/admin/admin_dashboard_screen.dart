@@ -2,7 +2,56 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/firebase_service.dart';
 import '../../services/data_migration_service.dart';
+import '../../providers/auth_provider.dart';
 import '../../config/theme.dart';
+
+// Global function for admin logout dialog
+Future<void> _showAdminLogoutDialog(BuildContext context, WidgetRef ref) async {
+  return showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Row(
+        children: [
+          Icon(Icons.logout, color: Colors.red),
+          SizedBox(width: 8),
+          Text('Logout'),
+        ],
+      ),
+      content: const Text('Are you sure you want to logout from admin panel?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () async {
+            Navigator.of(context).pop();
+            try {
+              await ref.read(authNotifierProvider.notifier).signOut();
+              if (context.mounted) {
+                Navigator.of(context).pushReplacementNamed('/');
+              }
+            } catch (e) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Error logging out: $e'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            }
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.red,
+            foregroundColor: Colors.white,
+          ),
+          child: const Text('Logout'),
+        ),
+      ],
+    ),
+  );
+}
 
 // Provider for real-time admin statistics
 final adminStatsProvider = StreamProvider<Map<String, dynamic>>((ref) {
@@ -147,6 +196,34 @@ class AdminDashboardScreen extends ConsumerWidget {
     final statsAsync = ref.watch(adminStatsProvider);
 
     return Scaffold(
+      appBar: AppBar(
+        title: const Text('Admin Dashboard'),
+        backgroundColor: AppTheme.primaryGreen,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.account_circle),
+            onSelected: (value) async {
+              if (value == 'logout') {
+                await _showAdminLogoutDialog(context, ref);
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'logout',
+                child: Row(
+                  children: [
+                    Icon(Icons.logout, color: Colors.red),
+                    SizedBox(width: 8),
+                    Text('Logout'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
       body: statsAsync.when(
         data: (stats) => _buildDashboardContent(context, stats),
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -193,7 +270,7 @@ class AdminDashboardScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'WACCI Admin Dashboard',
                   style: TextStyle(
                     fontSize: 24,
@@ -201,7 +278,6 @@ class AdminDashboardScreen extends ConsumerWidget {
                     color: Colors.white,
                   ),
                 ),
-                const SizedBox(height: 8),
                 Text(
                   'Monitor WACCI agricultural marketplace performance',
                   style: TextStyle(
@@ -806,4 +882,5 @@ class _MigrationDialogState extends State<MigrationDialog> {
       ],
     );
   }
+
 }
