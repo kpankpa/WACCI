@@ -7,9 +7,7 @@ import '../../providers/product_provider.dart';
 import '../../providers/admin_product_provider.dart';
 import '../../widgets/loading_spinner.dart';
 import '../../models/product_model.dart';
-import '../../services/admin_product_service.dart';
 import 'admin_add_product_screen.dart';
-import 'admin_edit_product_screen.dart';
 
 class AdminProductsScreen extends ConsumerStatefulWidget {
   const AdminProductsScreen({super.key});

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../utils/migrate_to_firebase.dart';
 
 class MigrationScreen extends StatefulWidget {
-  const MigrationScreen({Key? key}) : super(key: key);
+  const MigrationScreen({super.key});
 
   @override
   State<MigrationScreen> createState() => _MigrationScreenState();
@@ -11,7 +11,7 @@ class MigrationScreen extends StatefulWidget {
 class _MigrationScreenState extends State<MigrationScreen> {
   bool _isMigrating = false;
   String _migrationStatus = 'Ready to migrate';
-  List<String> _migrationLogs = [];
+  final List<String> _migrationLogs = [];
 
   void _addLog(String log) {
     setState(() {

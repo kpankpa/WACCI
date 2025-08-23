@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme.dart';
 import '../../services/admin_product_service.dart';
 import '../../providers/category_provider.dart';
-import '../../models/category_model.dart';
 
 class AdminAddProductScreen extends ConsumerStatefulWidget {
   const AdminAddProductScreen({super.key});

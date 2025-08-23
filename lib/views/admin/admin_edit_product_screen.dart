@@ -40,7 +40,7 @@ class _AdminEditProductScreenState extends ConsumerState<AdminEditProductScreen>
   List<PlatformFile> _selectedImages = [];
   List<Uint8List> _imagesData = [];
   List<String> _existingImageUrls = [];
-  List<String> _imagesToDelete = [];
+  final List<String> _imagesToDelete = [];
   
   final AdminProductService _productService = AdminProductService();
 
