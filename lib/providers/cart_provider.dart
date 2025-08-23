@@ -14,15 +14,21 @@ class CartNotifier extends StateNotifier<Cart> {
 
   // Load cart from local storage
   Future<void> _loadCart() async {
+    print('🛒 [CART_PROVIDER] Loading cart from local storage...');
     try {
       final prefs = await SharedPreferences.getInstance();
       final cartJson = prefs.getString(AppConstants.cartKey);
       
       if (cartJson != null) {
+        print('🛒 [CART_PROVIDER] Found existing cart data, parsing...');
         final cartData = jsonDecode(cartJson);
         state = Cart.fromMap(cartData);
+        print('🛒 [CART_PROVIDER] Cart loaded successfully: ${state.items.length} items');
+      } else {
+        print('🛒 [CART_PROVIDER] No existing cart found, starting with empty cart');
       }
     } catch (e) {
+      print('❌ [CART_PROVIDER] Error loading cart: $e');
       // If loading fails, start with empty cart
       state = Cart();
     }
@@ -30,18 +36,25 @@ class CartNotifier extends StateNotifier<Cart> {
 
   // Save cart to local storage
   Future<void> _saveCart() async {
+    print('💾 [CART_PROVIDER] Saving cart to local storage...');
     try {
       final prefs = await SharedPreferences.getInstance();
       final cartJson = jsonEncode(state.toMap());
       await prefs.setString(AppConstants.cartKey, cartJson);
+      print('💾 [CART_PROVIDER] Cart saved successfully');
     } catch (e) {
+      print('❌ [CART_PROVIDER] Error saving cart: $e');
       // Handle save error silently
     }
   }
 
   // Add item to cart
   Future<void> addItem(ProductModel product, {int quantity = 1}) async {
-    if (quantity <= 0) return;
+    print('➕ [CART_PROVIDER] Adding item to cart: ${product.name} (qty: $quantity)');
+    if (quantity <= 0) {
+      print('❌ [CART_PROVIDER] Invalid quantity: $quantity');
+      return;
+    }
     
     final existingItemIndex = state.items.indexWhere(
       (item) => item.product.id == product.id,
@@ -50,19 +63,25 @@ class CartNotifier extends StateNotifier<Cart> {
     List<CartItem> updatedItems = List.from(state.items);
 
     if (existingItemIndex >= 0) {
+      print('🔄 [CART_PROVIDER] Item already exists, updating quantity...');
       // Update existing item quantity
       final existingItem = updatedItems[existingItemIndex];
       final newQuantity = existingItem.quantity + quantity;
+      print('🔄 [CART_PROVIDER] Current qty: ${existingItem.quantity}, New qty: $newQuantity');
       
       // Check if new quantity exceeds stock
       if (newQuantity > product.stockQuantity) {
+        print('❌ [CART_PROVIDER] Stock limit exceeded! Stock: ${product.stockQuantity}, Requested: $newQuantity');
         throw CartException('Cannot add more items. Only ${product.stockQuantity} in stock.');
       }
       
       updatedItems[existingItemIndex] = existingItem.copyWith(quantity: newQuantity);
+      print('✅ [CART_PROVIDER] Updated existing item quantity to $newQuantity');
     } else {
+      print('🆕 [CART_PROVIDER] Adding new item to cart...');
       // Add new item
       if (quantity > product.stockQuantity) {
+        print('❌ [CART_PROVIDER] Stock limit exceeded! Stock: ${product.stockQuantity}, Requested: $quantity');
         throw CartException('Cannot add $quantity items. Only ${product.stockQuantity} in stock.');
       }
       
@@ -73,9 +92,11 @@ class CartNotifier extends StateNotifier<Cart> {
         addedAt: DateTime.now(),
       );
       updatedItems.add(cartItem);
+      print('✅ [CART_PROVIDER] Added new item: ${cartItem.id}');
     }
 
     state = Cart(items: updatedItems);
+    print('🛒 [CART_PROVIDER] Cart updated: ${state.items.length} items, Total: \$${state.total.toStringAsFixed(2)}');
     await _saveCart();
   }
 

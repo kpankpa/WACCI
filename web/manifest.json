@@ -1,11 +1,11 @@
 {
-    "name": "wacci",
-    "short_name": "wacci",
+    "name": "WACCI - Farming Marketplace",
+    "short_name": "WACCI",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#4CAF50",
+    "theme_color": "#4CAF50",
+    "description": "WACCI - Your trusted farming marketplace for agricultural products and supplies.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

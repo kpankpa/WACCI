@@ -251,6 +251,91 @@ enum OrderStatus {
   refunded,
 }
 
+extension OrderStatusExtension on OrderStatus {
+  String get displayName {
+    switch (this) {
+      case OrderStatus.pending:
+        return 'Pending Confirmation';
+      case OrderStatus.confirmed:
+        return 'Order Confirmed';
+      case OrderStatus.processing:
+        return 'Processing Order';
+      case OrderStatus.shipped:
+        return 'Shipped';
+      case OrderStatus.outForDelivery:
+        return 'Out for Delivery';
+      case OrderStatus.delivered:
+        return 'Delivered';
+      case OrderStatus.cancelled:
+        return 'Cancelled';
+      case OrderStatus.refunded:
+        return 'Refunded';
+    }
+  }
+
+  String get description {
+    switch (this) {
+      case OrderStatus.pending:
+        return 'Your order is awaiting confirmation';
+      case OrderStatus.confirmed:
+        return 'Your order has been confirmed and is being prepared';
+      case OrderStatus.processing:
+        return 'Your order is being processed';
+      case OrderStatus.shipped:
+        return 'Your order has been shipped and is on its way';
+      case OrderStatus.outForDelivery:
+        return 'Your order is out for delivery';
+      case OrderStatus.delivered:
+        return 'Your order has been successfully delivered';
+      case OrderStatus.cancelled:
+        return 'Your order has been cancelled';
+      case OrderStatus.refunded:
+        return 'Your order has been refunded';
+    }
+  }
+
+  List<OrderStatus> get nextValidStatuses {
+    switch (this) {
+      case OrderStatus.pending:
+        return [OrderStatus.confirmed, OrderStatus.cancelled];
+      case OrderStatus.confirmed:
+        return [OrderStatus.processing, OrderStatus.cancelled];
+      case OrderStatus.processing:
+        return [OrderStatus.shipped, OrderStatus.cancelled];
+      case OrderStatus.shipped:
+        return [OrderStatus.outForDelivery];
+      case OrderStatus.outForDelivery:
+        return [OrderStatus.delivered];
+      case OrderStatus.delivered:
+        return [OrderStatus.refunded];
+      case OrderStatus.cancelled:
+        return [OrderStatus.refunded];
+      case OrderStatus.refunded:
+        return [];
+    }
+  }
+
+  int get progressValue {
+    switch (this) {
+      case OrderStatus.pending:
+        return 1;
+      case OrderStatus.confirmed:
+        return 2;
+      case OrderStatus.processing:
+        return 3;
+      case OrderStatus.shipped:
+        return 4;
+      case OrderStatus.outForDelivery:
+        return 5;
+      case OrderStatus.delivered:
+        return 6;
+      case OrderStatus.cancelled:
+      case OrderStatus.refunded:
+        return 0;
+    }
+  }
+}
+
 enum PaymentMethod {
   mobileMoney,
   creditCard,

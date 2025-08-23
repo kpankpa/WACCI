@@ -18,7 +18,7 @@ class CartItem {
   factory CartItem.fromMap(Map<String, dynamic> map) {
     return CartItem(
       id: map['id'] ?? '',
-      product: ProductModel.fromMap(map['product']),
+      product: ProductModel.fromMap(map['product']['id'] ?? '', map['product']),
       quantity: map['quantity'] ?? 1,
       addedAt: DateTime.parse(map['addedAt']),
     );

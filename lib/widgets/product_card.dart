@@ -46,7 +46,7 @@ class ProductCard extends ConsumerWidget {
           children: [
             // Product Image
             Expanded(
-              flex: 3,
+              flex: 2, // Reduced from 3 to 2 (50% instead of 60%)
               child: Stack(
                 children: [
                   ClipRRect(
@@ -162,31 +162,38 @@ class ProductCard extends ConsumerWidget {
 
             // Product Details
             Expanded(
-              flex: 2,
+              flex: 3, // Increased from 2 to 3 (60% instead of 40%)
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     // Product name
-                    Text(
-                      product.name,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        height: 1.2,
+                    Flexible(
+                      child: Text(
+                        product.name,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          height: 1.2,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     
                     // Category
                     Text(
                       product.category,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppTheme.textSecondary,
+                        fontSize: 11,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     
                     const Spacer(),
@@ -197,18 +204,29 @@ class ProductCard extends ConsumerWidget {
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                product.displayPrice,
-                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.primaryGreen,
+                              Flexible(
+                                child: Text(
+                                  product.displayPrice,
+                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.primaryGreen,
+                                    fontSize: 13,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              Text(
-                                'per ${product.unit}',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: AppTheme.textSecondary,
+                              Flexible(
+                                child: Text(
+                                  'per ${product.unit}',
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: AppTheme.textSecondary,
+                                    fontSize: 10,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                             ],
@@ -234,50 +252,47 @@ class ProductCard extends ConsumerWidget {
       return Container(
         decoration: BoxDecoration(
           color: AppTheme.primaryGreen,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              icon: const Icon(Icons.remove, color: Colors.white, size: 16),
-              onPressed: () async {
+            InkWell(
+              onTap: () async {
                 try {
                   await ref.read(cartProvider.notifier).decrementQuantity(product.id);
                 } catch (e) {
                   // Handle error
                 }
               },
-              constraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                child: const Icon(Icons.remove, color: Colors.white, size: 14),
               ),
-              padding: EdgeInsets.zero,
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               child: Text(
                 cartQuantity.toString(),
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w600,
+                  fontSize: 12,
                 ),
               ),
             ),
-            IconButton(
-              icon: const Icon(Icons.add, color: Colors.white, size: 16),
-              onPressed: () async {
+            InkWell(
+              onTap: () async {
                 try {
                   await ref.read(cartProvider.notifier).incrementQuantity(product.id);
                 } catch (e) {
                   // Handle error
                 }
               },
-              constraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                child: const Icon(Icons.add, color: Colors.white, size: 14),
               ),
-              padding: EdgeInsets.zero,
             ),
           ],
         ),
@@ -287,15 +302,10 @@ class ProductCard extends ConsumerWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.primaryGreen,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(6),
       ),
-      child: IconButton(
-        icon: const Icon(
-          IconlyBold.bag_2,
-          color: Colors.white,
-          size: 16,
-        ),
-        onPressed: () async {
+      child: InkWell(
+        onTap: () async {
           // Capture context before async gap
           final scaffoldMessenger = ScaffoldMessenger.of(context);
           
@@ -327,11 +337,15 @@ class ProductCard extends ConsumerWidget {
             );
           }
         },
-        constraints: const BoxConstraints(
-          minWidth: 36,
-          minHeight: 36,
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          child: const Icon(
+            IconlyBold.bag_2,
+            color: Colors.white,
+            size: 14,
+          ),
         ),
-        padding: EdgeInsets.zero,
       ),
     );
   }

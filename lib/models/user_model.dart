@@ -10,8 +10,8 @@ class UserModel {
   final List<Address> addresses;
   final DateTime createdAt;
   final DateTime? updatedAt;
-  final bool isEmailVerified;
   final UserRole role;
+  final bool? isActive;
 
   UserModel({
     required this.id,
@@ -23,8 +23,8 @@ class UserModel {
     this.addresses = const [],
     required this.createdAt,
     this.updatedAt,
-    this.isEmailVerified = false,
     this.role = UserRole.customer,
+    this.isActive,
   });
 
   String get fullName => '$firstName $lastName';
@@ -44,11 +44,11 @@ class UserModel {
       updatedAt: map['updatedAt'] != null 
           ? (map['updatedAt'] as Timestamp).toDate() 
           : null,
-      isEmailVerified: map['isEmailVerified'] ?? false,
       role: UserRole.values.firstWhere(
         (role) => role.toString() == 'UserRole.${map['role']}',
         orElse: () => UserRole.customer,
       ),
+      isActive: map['isActive'] ?? true, // Default to true if not specified
     );
   }
 
@@ -63,8 +63,8 @@ class UserModel {
       'addresses': addresses.map((address) => address.toMap()).toList(),
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': updatedAt != null ? Timestamp.fromDate(updatedAt!) : null,
-      'isEmailVerified': isEmailVerified,
       'role': role.toString().split('.').last,
+      'isActive': isActive ?? true, // Default to true if not specified
     };
   }
 
@@ -78,8 +78,8 @@ class UserModel {
     List<Address>? addresses,
     DateTime? createdAt,
     DateTime? updatedAt,
-    bool? isEmailVerified,
     UserRole? role,
+    bool? isActive,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -91,8 +91,8 @@ class UserModel {
       addresses: addresses ?? this.addresses,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      isEmailVerified: isEmailVerified ?? this.isEmailVerified,
       role: role ?? this.role,
+      isActive: isActive ?? this.isActive,
     );
   }
 }

@@ -22,11 +22,16 @@ final allOrdersProvider = StreamProvider<List<OrderModel>>((ref) {
 // Create order provider
 final createOrderProvider = Provider<Future<String> Function(OrderModel)>((ref) {
   final orderService = ref.watch(orderServiceProvider);
-  return (order) => orderService.createOrder(order);
+  return (order) => orderService.createOrder(
+    items: order.items,
+    deliveryAddress: order.deliveryAddress,
+    paymentMethod: order.paymentMethod,
+    deliveryOption: order.deliveryOption,
+  );
 });
 
 // Update order status provider
-final updateOrderStatusProvider = Provider<Future<void> Function(String, String)>((ref) {
+final updateOrderStatusProvider = Provider<Future<void> Function(String, OrderStatus)>((ref) {
   final orderService = ref.watch(orderServiceProvider);
-  return (orderId, status) => orderService.updateOrderStatus(orderId, status);
+  return (orderId, status) => orderService.updateOrderStatus(orderId: orderId, newStatus: status);
 });

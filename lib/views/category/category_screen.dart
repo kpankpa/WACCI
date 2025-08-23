@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconly/iconly.dart';
 import '../../config/theme.dart';
+import '../../config/routes.dart';
 import '../../providers/product_provider.dart';
 import '../../models/product_model.dart';
 import '../../widgets/product_card.dart';
@@ -49,7 +50,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
         actions: [
           IconButton(
             icon: const Icon(IconlyLight.search, color: AppTheme.textPrimary),
-            onPressed: () => Navigator.pushNamed(context, '/search'),
+            onPressed: () => Navigator.pushNamed(context, AppRoutes.search),
           ),
         ],
       ),

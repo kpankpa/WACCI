@@ -1,0 +1,87 @@
+// rules_version = '2';
+// service cloud.firestore {
+//   match /databases/{database}/documents {
+    
+//     // Helper function to check if user is admin
+//     function isAdmin() {
+//       return request.auth != null && 
+//              (request.auth.uid == "rpZjgnEZYQNONj5Du2d2NJWWawS2" ||
+//               (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+//                get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+//     }
+    
+//     // Helper function to check if user is authenticated
+//     function isAuthenticated() {
+//       return request.auth != null;
+//     }
+    
+//     // Users can read and write their own documents
+//     match /users/{userId} {
+//       allow read, write: if isAuthenticated() && request.auth.uid == userId;
+//       allow read: if isAdmin(); // Admins can read all users
+//     }
+    
+//     // Products are readable by all authenticated users
+//     // Only admins can write products
+//     match /products/{productId} {
+//       allow read: if isAuthenticated();
+//       allow create, update, delete: if isAdmin();
+//     }
+    
+//     // Categories are readable by all authenticated users  
+//     // Only admins can write categories
+//     match /categories/{categoryId} {
+//       allow read: if isAuthenticated();
+//       allow create, update, delete: if isAdmin();
+//     }
+    
+//     // Orders can be read and written by the user who created them
+//     // Admins can read all orders
+//     match /orders/{orderId} {
+//       allow read: if isAuthenticated() && 
+//                      (request.auth.uid == resource.data.userId || isAdmin());
+//       allow create: if isAuthenticated() && 
+//                        request.auth.uid == request.resource.data.userId;
+//       allow update: if isAuthenticated() && 
+//                        (request.auth.uid == resource.data.userId || isAdmin());
+//       allow delete: if isAdmin();
+//     }
+    
+//     // Cart and cart items - users can only access their own cart
+//     match /carts/{userId} {
+//       allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      
+//       // Cart items subcollection
+//       match /items/{itemId} {
+//         allow read, write: if isAuthenticated() && request.auth.uid == userId;
+//       }
+//     }
+    
+//     // Reviews - users can create reviews and read all reviews
+//     // Users can only edit their own reviews
+//     match /reviews/{reviewId} {
+//       allow read: if isAuthenticated();
+//       allow create: if isAuthenticated() && 
+//                        request.auth.uid == request.resource.data.userId;
+//       allow update, delete: if isAuthenticated() && 
+//                                (request.auth.uid == resource.data.userId || isAdmin());
+//     }
+    
+//     // Wishlist - users can only access their own wishlist
+//     match /wishlists/{userId} {
+//       allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      
+//       match /items/{itemId} {
+//         allow read, write: if isAuthenticated() && request.auth.uid == userId;
+//       }
+//     }
+    
+//     // Analytics and admin data - admin only
+//     match /analytics/{document} {
+//       allow read, write: if isAdmin();
+//     }
+    
+//     // Deny all other access (remove the permissive fallback)
+//     // This ensures security by default
+//   }
+// }

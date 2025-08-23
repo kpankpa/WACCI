@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:iconly/iconly.dart';
 import '../../config/theme.dart';
 import '../../config/assets.dart';
+import '../../config/routes.dart';
 import '../../models/product_model.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/product_provider.dart';
@@ -460,7 +461,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           child: CustomButton(
                             text: 'Go to Cart',
                             onPressed: () {
-                              Navigator.pushNamed(context, '/cart');
+                              Navigator.pushNamed(context, AppRoutes.cart);
                             },
                           ),
                         ),
@@ -469,8 +470,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   : CustomButton(
                       text: 'Add to Cart',
                       onPressed: () async {
+                        print('🛒 [PRODUCT_DETAIL] Adding product to cart: ${widget.product.name}');
+                        print('🛒 [PRODUCT_DETAIL] Product ID: ${widget.product.id}');
+                        print('🛒 [PRODUCT_DETAIL] Product price: \$${widget.product.price.toStringAsFixed(2)}');
+                        
                         try {
                           await ref.read(cartProvider.notifier).addItem(widget.product);
+                          print('✅ [PRODUCT_DETAIL] Product added to cart successfully');
+                          
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -484,6 +491,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                             );
                           }
                         } catch (e) {
+                          print('❌ [PRODUCT_DETAIL] Failed to add product to cart: $e');
+                          
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../config/theme.dart';
+import '../config/routes.dart';
 
 class PromoBanner extends StatefulWidget {
   const PromoBanner({super.key});
@@ -266,10 +267,10 @@ class _PromoBannerState extends State<PromoBanner> {
         );
         break;
       case 'Free Delivery':
-        Navigator.pushNamed(context, '/cart');
+        Navigator.pushNamed(context, AppRoutes.cart);
         break;
       default:
-        Navigator.pushNamed(context, '/search');
+        Navigator.pushNamed(context, AppRoutes.search);
     }
   }
 }

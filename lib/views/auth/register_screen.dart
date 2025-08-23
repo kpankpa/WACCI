@@ -28,6 +28,31 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   bool _isLoading = false;
   bool _acceptTerms = false;
 
+  void _showSnackBar(String message, {bool isError = true}) {
+    if (!mounted) return;
+    
+    // Hide any existing snackbars first
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? AppTheme.errorColor : AppTheme.successColor,
+        duration: const Duration(seconds: 5),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        action: SnackBarAction(
+          label: 'Dismiss',
+          textColor: Colors.white,
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _firstNameController.dispose();
@@ -49,12 +74,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     
     if (!_acceptTerms) {
       print('❌ [REGISTER] Terms not accepted');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please accept the terms and conditions'),
-          backgroundColor: AppTheme.errorColor,
-        ),
-      );
+      _showSnackBar('Please accept the terms and conditions');
       return;
     }
 
@@ -82,24 +102,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       
       if (mounted) {
         print('📱 [REGISTER] Showing success message');
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Account created successfully! Please verify your email.'),
-            backgroundColor: AppTheme.successColor,
-            duration: Duration(seconds: 3),
-          ),
+        _showSnackBar(
+          'Account created successfully! You can now log in.',
+          isError: false
         );
         
         print('🔀 [REGISTER] Navigating back to login screen');
         // Navigate back to login screen with email pre-filled
         Navigator.of(context).pop();
-        
-        // Optional: You could also pass the email back to login screen
-        // Navigator.of(context).pushReplacement(
-        //   MaterialPageRoute(
-        //     builder: (context) => LoginScreen(prefilledEmail: _emailController.text.trim()),
-        //   ),
-        // );
       }
       
     } catch (e) {
@@ -113,21 +123,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         print('📱 [REGISTER] Updating UI - setting loading to false');
         setState(() => _isLoading = false);
         
-        print('🚨 [REGISTER] Showing error snackbar to user');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString()),
-            backgroundColor: AppTheme.errorColor,
-            duration: const Duration(seconds: 5),
-            action: SnackBarAction(
-              label: 'Dismiss',
-              textColor: Colors.white,
-              onPressed: () {
-                ScaffoldMessenger.of(context).hideCurrentSnackBar();
-              },
-            ),
-          ),
-        );
+        // Show error message
+        String errorMessage = 'An error occurred during registration.';
+        if (e.toString().contains('email-already-in-use')) {
+          errorMessage = 'This email is already registered.';
+        } else if (e.toString().contains('invalid-email')) {
+          errorMessage = 'Invalid email address.';
+        } else if (e.toString().contains('weak-password')) {
+          errorMessage = 'Password is too weak. Please choose a stronger password.';
+        } else if (e.toString().contains('operation-not-allowed')) {
+          errorMessage = 'Email/password registration is not enabled.';
+        }
+        
+        print('🚨 [REGISTER] Showing error snackbar to user: $errorMessage');
+        _showSnackBar(errorMessage);
       }
     }
 

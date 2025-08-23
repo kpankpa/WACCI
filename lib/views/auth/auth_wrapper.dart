@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/auth_provider.dart';
 import '../../config/theme.dart';
 import '../../config/admin_constants.dart';
-import 'login_screen.dart';
+import '../auth/login_screen.dart';
 import '../home/main_screen.dart';
 import '../admin/admin_main_screen.dart';
 
@@ -12,16 +12,15 @@ class AuthWrapper extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    print('🔄 [AUTH_WRAPPER] Building AuthWrapper...');
     final authState = ref.watch(authNotifierProvider);
     
-    print('🔐 [AUTH_WRAPPER] Auth state changed: ${authState.runtimeType}');
-
     return authState.when(
       data: (user) {
         if (user != null) {
           print('✅ [AUTH_WRAPPER] User is authenticated: ${user.email}');
           print('👤 [AUTH_WRAPPER] User ID: ${user.id}');
-          print('📧 [AUTH_WRAPPER] Email verified: ${user.isEmailVerified}');
+          print('👤 [AUTH_WRAPPER] User Role: ${user.role}');
           
           // Check if user is admin
           if (AdminConstants.isAdminEmail(user.email)) {
@@ -34,7 +33,6 @@ class AuthWrapper extends ConsumerWidget {
         } else {
           print('❌ [AUTH_WRAPPER] User is not authenticated');
           print('🔐 [AUTH_WRAPPER] Showing LoginScreen');
-          // User is not authenticated, show login
           return const LoginScreen();
         }
       },
@@ -66,11 +64,9 @@ class AuthWrapper extends ConsumerWidget {
         print('❌ [AUTH_WRAPPER] Authentication error: $error');
         print('📍 [AUTH_WRAPPER] Stack trace: $stack');
         
-        // For authentication errors during login/signup, show the login screen with error
-        // Only show the error screen for critical initialization errors
         final errorMessage = error.toString();
         
-        // If it's a user authentication error (login/signup), redirect to login screen
+        // Handle user authentication errors
         if (errorMessage.contains('Authentication failed') ||
             errorMessage.contains('Invalid') ||
             errorMessage.contains('Wrong password') ||
@@ -79,15 +75,26 @@ class AuthWrapper extends ConsumerWidget {
             errorMessage.contains('Weak password') ||
             errorMessage.contains('permission-denied')) {
           
-          // Reset the auth state and show login screen
+          String userMessage = 'Authentication failed.';
+          if (errorMessage.contains('wrong-password')) {
+            userMessage = 'Incorrect password. Please try again.';
+          } else if (errorMessage.contains('user-not-found')) {
+            userMessage = 'No account found with this email.';
+          } else if (errorMessage.contains('invalid-email')) {
+            userMessage = 'Invalid email address.';
+          } else if (errorMessage.contains('email-already-in-use')) {
+            userMessage = 'This email is already registered.';
+          } else if (errorMessage.contains('weak-password')) {
+            userMessage = 'Password is too weak. Please choose a stronger password.';
+          }
+          
           WidgetsBinding.instance.addPostFrameCallback((_) {
             ref.read(authNotifierProvider.notifier).clearError();
           });
-          
-          return const LoginScreen();
+          return LoginScreen(errorMessage: userMessage);
         }
         
-        // For critical system errors, show error screen
+        // Handle critical errors
         return Scaffold(
           backgroundColor: AppTheme.backgroundColor,
           body: Center(

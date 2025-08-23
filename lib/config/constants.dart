@@ -4,7 +4,7 @@ class AppConstants {
   static const String appVersion = '1.0.0';
   
   // API Endpoints (if using REST API alongside Firebase)
-  static const String baseUrl = 'https://api.wacci.com';
+  // static const String baseUrl = 'https://api.wacci.com';
   
   // Firebase Collections
   static const String usersCollection = 'users';
@@ -23,43 +23,83 @@ class AppConstants {
   static const String onboardingCompletedKey = 'onboarding_completed';
   static const String cartKey = 'cart_items';
   
-  // Product Categories
+  // WACCI Product Categories
   static const List<String> productCategories = [
     'All',
-    'Grains',
-    'Vegetables',
-    'Legumes',
-    'Seeds',
-    'Organic',
+    'cereals',           // Cereals & Grains
+    'legumes',           // Legumes & Pulses  
+    'vegetables',        // Vegetables
+    'root_crops',        // Root & Tuber Crops
+    'improved_seeds',    // Improved Seeds
+    'fertilizers',       // Fertilizers & Nutrients
+    'tools',            // Farm Tools & Equipment
+    'inputs',           // Agricultural Inputs
   ];
   
-  // Product Types
-  static const List<String> grainTypes = [
+  // WACCI Product Category Display Names
+  static const Map<String, String> categoryDisplayNames = {
+    'All': 'All Products',
+    'cereals': 'Cereals & Grains',
+    'legumes': 'Legumes & Pulses',
+    'vegetables': 'Vegetables',
+    'root_crops': 'Root & Tuber Crops',
+    'improved_seeds': 'Improved Seeds',
+    'fertilizers': 'Fertilizers & Nutrients',
+    'tools': 'Farm Tools & Equipment',
+    'inputs': 'Agricultural Inputs',
+  };
+  
+  // WACCI Cereal & Grain Types
+  static const List<String> cerealTypes = [
     'Maize',
-    'Rice',
-    'Wheat',
-    'Millet',
+    'Rice', 
     'Sorghum',
-    'Barley',
+    'Millet',
+    'Oats',
+    'Quinoa',
   ];
   
+  // WACCI Vegetable Seeds
   static const List<String> vegetableSeeds = [
     'Tomato',
-    'Onion',
     'Pepper',
+    'Onion',
     'Okra',
-    'Cabbage',
     'Lettuce',
-    'Carrot',
-    'Cucumber',
+    'Leafy Greens',
   ];
   
-  static const List<String> legumes = [
-    'Beans',
-    'Cowpea',
-    'Groundnut',
-    'Soybean',
-    'Bambara nut',
+  // WACCI Legume & Pulse Types
+  static const List<String> legumeTypes = [
+    'Cowpeas',
+    'Groundnuts',
+    'Soybeans',
+    'Bambara Beans',
+    'Black Beans',
+    'Kidney Beans',
+    'Lentils',
+  ];
+  
+  // WACCI Root & Tuber Crops
+  static const List<String> rootCropTypes = [
+    'Cassava',
+    'Yam',
+    'Sweet Potato', 
+    'Cocoyam',
+  ];
+  
+  // WACCI Product Tags for Search Enhancement
+  static const List<String> commonProductTags = [
+    'drought-tolerant',
+    'high-yield',
+    'disease-resistant',
+    'improved-variety',
+    'organic',
+    'climate-smart',
+    'nutritious',
+    'pest-resistant',
+    'premium',
+    'wacci-certified',
   ];
   
   // Order Status

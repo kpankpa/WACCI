@@ -5,25 +5,26 @@ import 'firebase_options.dart';
 import 'config/theme.dart';
 import 'config/routes.dart';
 import 'views/auth/auth_wrapper.dart';
+import 'utils/debug_logger.dart';
 
 void main() async {
-  print('🚀 [MAIN] Starting WACCI app...');
+  DebugLogger.info('Starting WACCI app...', 'MAIN');
   WidgetsFlutterBinding.ensureInitialized();
   
-  print('🔥 [MAIN] Initializing Firebase...');
+  DebugLogger.firebase('Initializing Firebase...', 'MAIN');
   // Initialize Firebase with options
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  print('✅ [MAIN] Firebase initialized successfully');
+  DebugLogger.success('Firebase initialized successfully', 'MAIN');
   
-  print('🎯 [MAIN] Starting app with Riverpod...');
+  DebugLogger.info('Starting app with Riverpod...', 'MAIN');
   runApp(
     const ProviderScope(
       child: WacciApp(),
     ),
   );
-  print('🏁 [MAIN] App startup completed');
+  DebugLogger.success('App startup completed', 'MAIN');
 }
 
 class WacciApp extends StatelessWidget {

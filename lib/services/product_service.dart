@@ -19,13 +19,17 @@ class ProductService {
     bool? isOrganic,
     bool onlyAvailable = true,
   }) async {
+    print('🛍️ [PRODUCT_SERVICE] Getting products...');
+    print('🛍️ [PRODUCT_SERVICE] Category: $category');
+    print('🛍️ [PRODUCT_SERVICE] Search: $searchQuery');
+    print('🛍️ [PRODUCT_SERVICE] Limit: $limit');
+    
     try {
       Query query = _firebase.firestore.collection(AppConstants.productsCollection);
 
       // Apply filters
       if (onlyAvailable) {
         query = query.where('isAvailable', isEqualTo: true);
-        query = query.where('stockQuantity', isGreaterThan: 0);
       }
 
       if (category != null && category != 'All') {
@@ -44,7 +48,7 @@ class ProductService {
         query = query.where('price', isLessThanOrEqualTo: maxPrice);
       }
 
-      // Order by created date (newest first)
+      // Order by created date (newest first) - simplified to avoid complex indexes
       query = query.orderBy('createdAt', descending: true);
 
       // Apply pagination
@@ -57,7 +61,7 @@ class ProductService {
       final querySnapshot = await query.get();
       
       List<ProductModel> products = querySnapshot.docs
-          .map((doc) => ProductModel.fromMap(doc.data() as Map<String, dynamic>))
+          .map((doc) => ProductModel.fromMap(doc.id, doc.data() as Map<String, dynamic>))
           .toList();
 
       // Apply search filter if provided (done locally for better search experience)
@@ -83,13 +87,11 @@ class ProductService {
           .collection(AppConstants.productsCollection)
           .where('isFeatured', isEqualTo: true)
           .where('isAvailable', isEqualTo: true)
-          .where('stockQuantity', isGreaterThan: 0)
-          .orderBy('averageRating', descending: true)
           .limit(limit)
           .get();
 
       return querySnapshot.docs
-          .map((doc) => ProductModel.fromMap(doc.data()))
+          .map((doc) => ProductModel.fromMap(doc.id, doc.data()))
           .toList();
     } catch (e) {
       throw ProductException('Failed to get featured products: $e');
@@ -107,7 +109,6 @@ class ProductService {
           .collection(AppConstants.productsCollection)
           .where('category', isEqualTo: category)
           .where('isAvailable', isEqualTo: true)
-          .where('stockQuantity', isGreaterThan: 0)
           .orderBy('createdAt', descending: true);
 
       if (lastDocument != null) {
@@ -119,7 +120,7 @@ class ProductService {
       final querySnapshot = await query.get();
 
       return querySnapshot.docs
-          .map((doc) => ProductModel.fromMap(doc.data() as Map<String, dynamic>))
+          .map((doc) => ProductModel.fromMap(doc.id, doc.data() as Map<String, dynamic>))
           .toList();
     } catch (e) {
       throw ProductException('Failed to get products by category: $e');
@@ -145,7 +146,7 @@ class ProductService {
       final querySnapshot = await query.limit(100).get(); // Get more for better search
 
       List<ProductModel> products = querySnapshot.docs
-          .map((doc) => ProductModel.fromMap(doc.data() as Map<String, dynamic>))
+          .map((doc) => ProductModel.fromMap(doc.id, doc.data() as Map<String, dynamic>))
           .toList();
 
       // Filter by search query
@@ -186,7 +187,7 @@ class ProductService {
         throw ProductException('Product not found');
       }
 
-      return ProductModel.fromMap(doc.data()!);
+      return ProductModel.fromMap(doc.id, doc.data()!);
     } catch (e) {
       throw ProductException('Failed to get product: $e');
     }
@@ -208,7 +209,7 @@ class ProductService {
           .get();
 
       return querySnapshot.docs
-          .map((doc) => ProductModel.fromMap(doc.data()))
+          .map((doc) => ProductModel.fromMap(doc.id, doc.data()))
           .toList();
     } catch (e) {
       throw ProductException('Failed to get related products: $e');

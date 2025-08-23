@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconly/iconly.dart';
 import '../../config/theme.dart';
+import '../../config/routes.dart';
 import '../../providers/product_provider.dart';
+import '../../providers/admin_product_provider.dart';
 import '../../widgets/loading_spinner.dart';
 import '../../models/product_model.dart';
+import '../../services/admin_product_service.dart';
+import 'admin_add_product_screen.dart';
+import 'admin_edit_product_screen.dart';
 
 class AdminProductsScreen extends ConsumerStatefulWidget {
   const AdminProductsScreen({super.key});
@@ -55,7 +60,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
           IconButton(
             icon: const Icon(IconlyLight.plus, color: AppTheme.primaryGreen),
             onPressed: () {
-              Navigator.pushNamed(context, '/admin-add-product');
+              Navigator.pushNamed(context, AppRoutes.adminAddProduct);
             },
           ),
         ],
@@ -115,15 +120,22 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                     child: Center(child: CircularProgressIndicator()),
                   ),
                   error: (_, __) => const SizedBox.shrink(),
-                  data: (categories) => SizedBox(
-                    height: 40,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: ['All', ...categories].length,
-                      separatorBuilder: (context, index) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final category = ['All', ...categories][index];
-                        final isSelected = _selectedCategory == category;
+                  data: (categories) {
+                    // Ensure we have a proper List<String>
+                    final List<String> categoryList = List<String>.from(categories);
+                    // Filter out 'All' from categories to avoid duplicates
+                    final filteredCategories = categoryList.where((cat) => cat.toLowerCase() != 'all').toList();
+                    final allCategories = <String>['All', ...filteredCategories];
+                    
+                    return SizedBox(
+                      height: 40,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: allCategories.length,
+                        separatorBuilder: (context, index) => const SizedBox(width: 8),
+                        itemBuilder: (context, index) {
+                          final category = allCategories[index];
+                          final isSelected = _selectedCategory == category;
                         
                         return GestureDetector(
                           onTap: () {
@@ -151,7 +163,8 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                         );
                       },
                     ),
-                  ),
+                  );
+                  },
                 ),
               ],
             ),
@@ -168,8 +181,17 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.pushNamed(context, '/admin-add-product');
+        onPressed: () async {
+          final result = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(
+              builder: (context) => const AdminAddProductScreen(),
+            ),
+          );
+          
+          // Refresh products list if a product was added
+          if (result == true) {
+            ref.invalidate(productsProvider);
+          }
         },
         backgroundColor: AppTheme.primaryGreen,
         child: const Icon(IconlyBold.plus, color: Colors.white),
@@ -242,7 +264,7 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () {
-                Navigator.pushNamed(context, '/admin-add-product');
+                Navigator.pushNamed(context, AppRoutes.adminAddProduct);
               },
               icon: const Icon(IconlyBold.plus),
               label: const Text('Add Product'),
@@ -309,12 +331,18 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
 
   Widget _buildAdminProductCard(ProductModel product) {
     return GestureDetector(
-      onTap: () {
-        Navigator.pushNamed(
+      onTap: () async {
+        // Navigate to edit product screen when card is tapped
+        final result = await Navigator.pushNamed(
           context,
-          '/admin-product-detail',
+          AppRoutes.adminEditProduct,
           arguments: product,
         );
+        
+        // Refresh products list if product was updated
+        if (result == true) {
+          ref.invalidate(productsProvider);
+        }
       },
       child: Container(
         decoration: BoxDecoration(
@@ -409,9 +437,17 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                         _handleProductAction(value, product);
                       },
                       itemBuilder: (context) => [
-                        const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                        const PopupMenuItem(value: 'edit', child: Text('Edit Product')),
+                        const PopupMenuItem(value: 'stock', child: Text('Manage Stock')),
                         const PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
-                        const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        PopupMenuItem(
+                          value: product.isAvailable ? 'disable' : 'enable',
+                          child: Text(product.isAvailable ? 'Disable' : 'Enable'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'delete',
+                          child: Text('Delete', style: TextStyle(color: Colors.red)),
+                        ),
                       ],
                     ),
                   ),
@@ -456,11 +492,27 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
                           ),
                         ),
                         const Spacer(),
-                        Text(
-                          'Stock: ${product.stockQuantity}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.textSecondary,
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: product.stockQuantity > 10 
+                                ? Colors.green[100] 
+                                : product.stockQuantity > 0 
+                                  ? Colors.orange[100] 
+                                  : Colors.red[100],
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            '${product.stockQuantity}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: product.stockQuantity > 10 
+                                  ? Colors.green[700] 
+                                  : product.stockQuantity > 0 
+                                    ? Colors.orange[700] 
+                                    : Colors.red[700],
+                            ),
                           ),
                         ),
                       ],
@@ -475,17 +527,29 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     );
   }
 
-  void _handleProductAction(String action, ProductModel product) {
+  void _handleProductAction(String action, ProductModel product) async {
     switch (action) {
       case 'edit':
-        Navigator.pushNamed(
+        final result = await Navigator.pushNamed(
           context,
-          '/admin-edit-product',
+          AppRoutes.adminEditProduct,
           arguments: product,
         );
+        
+        // Refresh products list if product was updated
+        if (result == true) {
+          ref.invalidate(productsProvider);
+        }
+        break;
+      case 'stock':
+        _showStockManagementDialog(product);
         break;
       case 'duplicate':
         _duplicateProduct(product);
+        break;
+      case 'enable':
+      case 'disable':
+        _toggleProductAvailability(product);
         break;
       case 'delete':
         _showDeleteDialog(product);
@@ -493,33 +557,373 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     }
   }
 
-  void _duplicateProduct(ProductModel product) {
-    // Implement product duplication
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Product duplication coming soon'),
-        backgroundColor: AppTheme.primaryGreen,
+  void _showStockManagementDialog(ProductModel product) {
+    final stockController = TextEditingController(text: product.stockQuantity.toString());
+    final minStockController = TextEditingController(text: '5'); // Default minimum stock
+    bool lowStockAlert = product.stockQuantity <= 10;
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.inventory, color: AppTheme.primaryGreen),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Manage Stock - ${product.name}',
+                style: const TextStyle(fontSize: 16),
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: MediaQuery.of(context).size.width * 0.8,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Current Stock Status
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: lowStockAlert ? Colors.orange[50] : Colors.green[50],
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: lowStockAlert ? Colors.orange[200]! : Colors.green[200]!,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      lowStockAlert ? Icons.warning : Icons.check_circle,
+                      color: lowStockAlert ? Colors.orange[700] : Colors.green[700],
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Current Stock: ${product.stockQuantity} ${product.unit}',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          Text(
+                            lowStockAlert ? 'Low stock alert!' : 'Stock level is good',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: lowStockAlert ? Colors.orange[700] : Colors.green[700],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              
+              const SizedBox(height: 16),
+              
+              // Update Stock
+              TextField(
+                controller: stockController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'New Stock Quantity',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.add_box),
+                  helperText: 'Enter the updated stock quantity',
+                ),
+              ),
+              
+              const SizedBox(height: 16),
+              
+              // Quick Stock Actions
+              const Text(
+                'Quick Actions',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  _buildQuickStockButton('+10', () {
+                    final current = int.tryParse(stockController.text) ?? 0;
+                    stockController.text = (current + 10).toString();
+                  }),
+                  _buildQuickStockButton('+50', () {
+                    final current = int.tryParse(stockController.text) ?? 0;
+                    stockController.text = (current + 50).toString();
+                  }),
+                  _buildQuickStockButton('+100', () {
+                    final current = int.tryParse(stockController.text) ?? 0;
+                    stockController.text = (current + 100).toString();
+                  }),
+                  _buildQuickStockButton('Reset to 0', () {
+                    stockController.text = '0';
+                  }),
+                ],
+              ),
+              
+              const SizedBox(height: 16),
+              
+              // Stock Alerts
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.blue[50],
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Stock Alerts',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: minStockController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Low Stock Alert Threshold',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.notification_important),
+                        helperText: 'Alert when stock falls below this number',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              _updateProductStock(
+                product,
+                int.tryParse(stockController.text) ?? 0,
+                int.tryParse(minStockController.text) ?? 5,
+              );
+              Navigator.pop(context);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryGreen,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Update Stock'),
+          ),
+        ],
       ),
     );
+  }
+
+  Widget _buildQuickStockButton(String label, VoidCallback onPressed) {
+    return ElevatedButton(
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.grey[100],
+        foregroundColor: Colors.black87,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Text(label, style: const TextStyle(fontSize: 12)),
+    );
+  }
+
+  void _updateProductStock(ProductModel product, int newStock, int minStock) async {
+    try {
+      // Update product stock using admin service
+      await ref.read(adminProductServiceProvider).updateProduct(
+        productId: product.id,
+        stockQuantity: newStock,
+      );
+      
+      // Refresh the products list
+      ref.invalidate(productsProvider);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Stock updated to $newStock ${product.unit}'),
+            backgroundColor: AppTheme.successColor,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update stock: $e'),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
+      }
+    }
+  }
+
+  void _toggleProductAvailability(ProductModel product) async {
+    try {
+      await ref.read(adminProductServiceProvider).updateProduct(
+        productId: product.id,
+        isAvailable: !product.isAvailable,
+      );
+      
+      // Refresh the products list
+      ref.invalidate(productsProvider);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              product.isAvailable 
+                  ? '${product.name} disabled' 
+                  : '${product.name} enabled',
+            ),
+            backgroundColor: AppTheme.successColor,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update product: $e'),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
+      }
+    }
+  }
+
+  void _duplicateProduct(ProductModel product) async {
+    try {
+      // Create a copy of the product with "Copy" suffix
+      final duplicatedId = await ref.read(adminProductServiceProvider).addProduct(
+        name: '${product.name} (Copy)',
+        description: product.description,
+        price: product.price,
+        category: product.category,
+        subCategory: product.subCategory,
+        stockQuantity: product.stockQuantity,
+        unit: product.unit,
+        imageUrls: product.imageUrls,
+        nutrition: product.nutrition,
+        plantingGuide: product.plantingGuide,
+      );
+      
+      // Refresh the products list
+      ref.invalidate(productsProvider);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Product duplicated successfully'),
+            backgroundColor: AppTheme.successColor,
+            action: SnackBarAction(
+              label: 'Edit',
+              textColor: Colors.white,
+              onPressed: () {
+                // Navigate to edit the duplicated product
+                Navigator.pushNamed(
+                  context,
+                  AppRoutes.adminEditProduct,
+                  arguments: product.copyWith(id: duplicatedId),
+                );
+              },
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to duplicate product: $e'),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
+      }
+    }
   }
 
   void _showDeleteDialog(ProductModel product) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Product'),
-        content: Text('Are you sure you want to delete "${product.name}"?'),
+        title: Row(
+          children: [
+            Icon(Icons.warning, color: AppTheme.errorColor),
+            const SizedBox(width: 8),
+            const Text('Delete Product'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Are you sure you want to delete "${product.name}"?'),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.red[50],
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.red[200]!),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.info_outline, size: 16, color: Colors.red[700]),
+                      const SizedBox(width: 4),
+                      Text(
+                        'This action cannot be undone',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: Colors.red[700],
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '• Product will be removed from all customer carts\n'
+                    '• Product images will be deleted from storage\n'
+                    '• All product data will be permanently lost',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.red[600],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Cancel'),
           ),
-          TextButton(
+          ElevatedButton(
             onPressed: () {
               Navigator.pop(context);
               _deleteProduct(product);
             },
-            style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.errorColor,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Delete'),
           ),
         ],
@@ -527,14 +931,31 @@ class _AdminProductsScreenState extends ConsumerState<AdminProductsScreen> {
     );
   }
 
-  void _deleteProduct(ProductModel product) {
-    // Implement product deletion
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Product deletion coming soon'),
-        backgroundColor: AppTheme.errorColor,
-      ),
-    );
+  void _deleteProduct(ProductModel product) async {
+    try {
+      await ref.read(adminProductServiceProvider).deleteProduct(productId: product.id);
+      
+      // Refresh the products list
+      ref.invalidate(productsProvider);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${product.name} deleted successfully'),
+            backgroundColor: AppTheme.successColor,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete product: $e'),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
+      }
+    }
   }
 
   void _showSearchDialog() {

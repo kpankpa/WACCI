@@ -22,17 +22,28 @@ class FirebaseService {
 
   // Initialize Firebase
   static Future<void> initialize() async {
+    print('🔥 [FIREBASE_SERVICE] Initializing Firebase...');
     try {
       await Firebase.initializeApp();
+      print('✅ [FIREBASE_SERVICE] Firebase initialized successfully');
       // Firebase initialized successfully
     } catch (e) {
+      print('❌ [FIREBASE_SERVICE] Firebase initialization error: $e');
       // Firebase initialization error
       rethrow;
     }
   }
 
   // Get current user
-  User? get currentUser => auth.currentUser;
+  User? get currentUser {
+    final user = auth.currentUser;
+    if (user != null) {
+      print('👤 [FIREBASE_SERVICE] Current user: ${user.email} (${user.uid})');
+    } else {
+      print('👤 [FIREBASE_SERVICE] No current user');
+    }
+    return user;
+  }
 
   // Check if user is logged in
   bool get isLoggedIn => currentUser != null;

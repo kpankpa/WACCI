@@ -4,9 +4,12 @@ import 'package:iconly/iconly.dart';
 import '../../config/theme.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/order_providers.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/app_logo.dart';
 import '../../models/cart_model.dart';
+import '../../models/order_model.dart';
+import '../../models/user_model.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
@@ -1333,7 +1336,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
   }
 
-  void _handleContinue(List<CartItem> selectedItems, double total) {
+  Future<void> _handleContinue(List<CartItem> selectedItems, double total) async {
     if (_currentStep < 3) {
       if (_currentStep == 1 && !_formKey.currentState!.validate()) {
         return;
@@ -1344,65 +1347,173 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         curve: Curves.easeInOut,
       );
     } else {
-      _completeOrder(selectedItems, total);
+      await _completeOrder(selectedItems, total);
     }
   }
 
-  void _completeOrder(List<CartItem> selectedItems, double total) {
-    // TODO: Implement actual order processing
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            const AppLogo(size: 24),
-            const SizedBox(width: 8),
-            const Text('Order Placed!'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppTheme.primaryGreen.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.check_circle,
-                color: AppTheme.primaryGreen,
-                size: 48,
-              ),
+  Future<void> _completeOrder(List<CartItem> selectedItems, double total) async {
+    print('🛒 [CHECKOUT] Starting order completion...');
+    print('🛒 [CHECKOUT] Selected items: ${selectedItems.length}');
+    print('🛒 [CHECKOUT] Total amount: \$${total.toStringAsFixed(2)}');
+    print('🛒 [CHECKOUT] Delivery option: $_selectedDeliveryOption');
+    print('🛒 [CHECKOUT] Payment method: $_selectedPaymentMethod');
+    
+    try {
+      // Create order items
+      final orderItems = selectedItems.map((cartItem) => OrderItem(
+        productId: cartItem.product.id,
+        productName: cartItem.product.name,
+        productImage: cartItem.product.imageUrls.isNotEmpty ? cartItem.product.imageUrls.first : '',
+        quantity: cartItem.quantity,
+        unitPrice: cartItem.product.price,
+        unit: cartItem.product.unit,
+        totalPrice: cartItem.totalPrice,
+      )).toList();
+
+      // Create delivery address
+      final deliveryAddress = Address(
+        id: DateTime.now().millisecondsSinceEpoch.toString(), // Generate temporary ID
+        title: 'Delivery Address',
+        street: _addressController.text.trim(),
+        city: _cityController.text.trim(),
+        region: 'Ghana', // Default region
+        country: 'Ghana',
+        isDefault: false,
+      );
+
+      // Map payment method
+      PaymentMethod paymentMethod;
+      switch (_selectedPaymentMethod) {
+        case 'mobile_money':
+          paymentMethod = PaymentMethod.mobileMoney;
+          break;
+        case 'card':
+          paymentMethod = PaymentMethod.creditCard;
+          break;
+        case 'cash_on_delivery':
+          paymentMethod = PaymentMethod.cashOnDelivery;
+          break;
+        default:
+          paymentMethod = PaymentMethod.mobileMoney;
+      }
+
+      // Map delivery option
+      DeliveryOption deliveryOption;
+      switch (_selectedDeliveryOption) {
+        case 'standard':
+          deliveryOption = DeliveryOption.standard;
+          break;
+        case 'express':
+          deliveryOption = DeliveryOption.express;
+          break;
+        case 'same_day':
+          deliveryOption = DeliveryOption.sameDay;
+          break;
+        default:
+          deliveryOption = DeliveryOption.standard;
+      }
+
+      // Create the order using the order service
+      final orderService = ref.read(orderServiceProvider);
+      final orderId = await orderService.createOrder(
+        items: orderItems,
+        deliveryAddress: deliveryAddress,
+        paymentMethod: paymentMethod,
+        deliveryOption: deliveryOption,
+        notes: 'Order placed from WACCI mobile app',
+      );
+
+      print('✅ [CHECKOUT] Order created successfully with ID: $orderId');
+
+      // Clear the cart after successful order creation
+      await ref.read(cartProvider.notifier).clearCart();
+      print('✅ [CHECKOUT] Cart cleared successfully');
+
+      // Show success dialog
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Row(
+              children: [
+                const AppLogo(size: 24),
+                const SizedBox(width: 8),
+                const Text('Order Placed!'),
+              ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              'Your order has been placed successfully!',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryGreen.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.check_circle,
+                    color: AppTheme.primaryGreen,
+                    size: 48,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Your order has been placed successfully!',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Order ID: $orderId',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Total: GH₵${(total + _getDeliveryFee()).toStringAsFixed(2)}',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.primaryGreen,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Total: GH₵${(total + _getDeliveryFee()).toStringAsFixed(2)}',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryGreen,
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop(); // Close dialog
+                  Navigator.of(context).pop(); // Close checkout screen
+                  Navigator.of(context).pop(); // Close cart screen if open
+                },
+                child: const Text('Continue Shopping'),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              Navigator.of(context).pop();
-              Navigator.of(context).pop();
-            },
-            child: const Text('Continue Shopping'),
+            ],
           ),
-        ],
-      ),
-    );
+        );
+      }
+    } catch (e) {
+      print('❌ [CHECKOUT] Error creating order: $e');
+      
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Order Failed'),
+            content: Text(
+              'Failed to place your order. Please try again.\n\nError: $e',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+    }
   }
 
   String _getDeliveryOptionName() {

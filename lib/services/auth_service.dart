@@ -2,7 +2,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart';
 import '../config/constants.dart';
-import '../config/admin_constants.dart';
 import 'firebase_service.dart';
 
 class AuthService {
@@ -30,8 +29,26 @@ class AuthService {
       
       if (doc.exists) {
         return UserModel.fromMap(doc.data()!);
+      } else {
+        // If user document doesn't exist, create one with admin role if admin email
+        final isAdmin = user.email?.toLowerCase() == 'admin@wacci.com';
+        final newUser = UserModel(
+          id: user.uid,
+          email: user.email ?? '',
+          firstName: isAdmin ? 'Admin' : 'User',
+          lastName: isAdmin ? 'User' : 'Customer',
+          role: isAdmin ? UserRole.admin : UserRole.customer,
+          createdAt: DateTime.now(),
+        );
+        
+        // Save to Firestore
+        await _firebase.firestore
+            .collection(AppConstants.usersCollection)
+            .doc(user.uid)
+            .set(newUser.toMap());
+        
+        return newUser;
       }
-      return null;
     } catch (e) {
       throw AuthException('Failed to get user data: $e');
     }
@@ -45,19 +62,19 @@ class AuthService {
     required String lastName,
     String? phoneNumber,
   }) async {
-    print('🔧 [AUTH_SERVICE] Starting sign up process...');
-    print('📧 [AUTH_SERVICE] Email: $email');
-    print('👤 [AUTH_SERVICE] Name: $firstName $lastName');
+    print(' [AUTH_SERVICE] Starting sign up process...');
+    print('[AUTH_SERVICE] Email: $email');
+    print(' [AUTH_SERVICE] Name: $firstName $lastName');
     
     try {
-      print('⏳ [AUTH_SERVICE] Creating Firebase Auth user...');
+      print( '[AUTH_SERVICE] Creating Firebase Auth user...');
       final userCredential = await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
 
       final user = userCredential.user!;
-      print('✅ [AUTH_SERVICE] Firebase Auth user created: ${user.uid}');
+      print('[AUTH_SERVICE] Firebase Auth user created: ${user.uid}');
       
       // Create user model
       final userModel = UserModel(
@@ -66,31 +83,26 @@ class AuthService {
         firstName: firstName,
         lastName: lastName,
         phoneNumber: phoneNumber,
+        role: email.toLowerCase() == 'admin@wacci.com'.toLowerCase() ? UserRole.admin : UserRole.customer,
         createdAt: DateTime.now(),
-        isEmailVerified: user.emailVerified,
       );
 
-      print('📝 [AUTH_SERVICE] Saving user to Firestore...');
+      print('[AUTH_SERVICE] Saving user to Firestore...');
       // Save to Firestore
       await _firebase.firestore
           .collection(AppConstants.usersCollection)
           .doc(user.uid)
           .set(userModel.toMap());
       
-      print('✅ [AUTH_SERVICE] User saved to Firestore');
-      
-      print('📧 [AUTH_SERVICE] Sending email verification...');
-      // Send email verification
-      await user.sendEmailVerification();
-      print('✅ [AUTH_SERVICE] Email verification sent');
+      print('[AUTH_SERVICE] User saved to Firestore');
 
-      print('🎉 [AUTH_SERVICE] Sign up completed successfully');
+      print('[AUTH_SERVICE] Sign up completed successfully');
       return userModel;
     } on FirebaseAuthException catch (e) {
-      print('❌ [AUTH_SERVICE] Firebase Auth error: ${e.code} - ${e.message}');
+      print('[AUTH_SERVICE] Firebase Auth error: ${e.code} - ${e.message}');
       throw AuthException(_getAuthErrorMessage(e.code));
     } catch (e) {
-      print('❌ [AUTH_SERVICE] General sign up error: $e');
+      print('[AUTH_SERVICE] General sign up error: $e');
       throw AuthException('Failed to create account: $e');
     }
   }
@@ -100,27 +112,21 @@ class AuthService {
     required String email,
     required String password,
   }) async {
-    print('🔧 [AUTH_SERVICE] Starting sign in process...');
-    print('📧 [AUTH_SERVICE] Email: $email');
-    
-    // Check if this is admin login
-    if (AdminConstants.validateAdminCredentials(email, password)) {
-      print('🔑 [AUTH_SERVICE] Admin credentials detected');
-      return await _handleAdminLogin(email, password);
-    }
+    print('[AUTH_SERVICE] Starting sign in process...');
+    print('[AUTH_SERVICE] Email: $email');
     
     try {
-      print('⏳ [AUTH_SERVICE] Authenticating with Firebase...');
+      print('[AUTH_SERVICE] Authenticating with Firebase...');
       final userCredential = await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
 
       final user = userCredential.user!;
-      print('✅ [AUTH_SERVICE] Firebase Auth successful: ${user.uid}');
-      print('📧 [AUTH_SERVICE] Email verified: ${user.emailVerified}');
+      print('[AUTH_SERVICE] Firebase Auth successful: ${user.uid}');
+      print('[AUTH_SERVICE] Email verified: ${user.emailVerified}');
       
-      print('📝 [AUTH_SERVICE] Fetching user data from Firestore...');
+      print('[AUTH_SERVICE] Fetching user data from Firestore...');
       // Get user data from Firestore
       final doc = await _firebase.firestore
           .collection(AppConstants.usersCollection)
@@ -128,18 +134,18 @@ class AuthService {
           .get();
 
       if (!doc.exists) {
-        print('❌ [AUTH_SERVICE] User document not found in Firestore');
+        print('[AUTH_SERVICE] User document not found in Firestore');
         throw AuthException('User data not found');
       }
 
-      print('✅ [AUTH_SERVICE] User data retrieved from Firestore');
-      print('🎉 [AUTH_SERVICE] Sign in completed successfully');
+      print('[AUTH_SERVICE] User data retrieved from Firestore');
+      print('[AUTH_SERVICE] Sign in completed successfully');
       return UserModel.fromMap(doc.data()!);
     } on FirebaseAuthException catch (e) {
-      print('❌ [AUTH_SERVICE] Firebase Auth error: ${e.code} - ${e.message}');
+      print('[AUTH_SERVICE] Firebase Auth error: ${e.code} - ${e.message}');
       throw AuthException(_getAuthErrorMessage(e.code));
     } catch (e) {
-      print('❌ [AUTH_SERVICE] General sign in error: $e');
+      print(' [AUTH_SERVICE] General sign in error: $e');
       throw AuthException('Failed to sign in: $e');
     }
   }
@@ -258,9 +264,9 @@ class AuthService {
     }
 
     try {
-      print('🔧 [AUTH_SERVICE] Converting user to admin...');
-      print('👤 [AUTH_SERVICE] User ID: ${user.uid}');
-      print('📧 [AUTH_SERVICE] Email: ${user.email}');
+      print('[AUTH_SERVICE] Converting user to admin...');
+      print('[AUTH_SERVICE] User ID: ${user.uid}');
+      print('[AUTH_SERVICE] Email: ${user.email}');
 
       await _firebase.firestore
           .collection(AppConstants.usersCollection)
@@ -270,38 +276,10 @@ class AuthService {
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
-      print('✅ [AUTH_SERVICE] User converted to admin successfully');
+      print('[AUTH_SERVICE] User converted to admin successfully');
     } catch (e) {
-      print('❌ [AUTH_SERVICE] Failed to convert user to admin: $e');
+      print('[AUTH_SERVICE] Failed to convert user to admin: $e');
       throw AuthException('Failed to convert user to admin: $e');
-    }
-  }
-
-  // Handle admin login with hardcoded credentials
-  Future<UserModel> _handleAdminLogin(String email, String password) async {
-    print('🔑 [AUTH_SERVICE] Processing admin login...');
-    print('👤 [AUTH_SERVICE] Admin email: $email');
-    
-    try {
-      // Create a virtual admin user model
-      final adminUser = UserModel(
-        id: 'admin_user_001',
-        email: AdminConstants.adminEmail,
-        firstName: AdminConstants.adminFirstName,
-        lastName: AdminConstants.adminLastName,
-        createdAt: DateTime.now(),
-        isEmailVerified: true,
-        role: UserRole.admin,
-      );
-
-      print('✅ [AUTH_SERVICE] Admin user model created');
-      print('🔑 [AUTH_SERVICE] Admin role: ${adminUser.role}');
-      print('🎉 [AUTH_SERVICE] Admin login completed successfully');
-      
-      return adminUser;
-    } catch (e) {
-      print('❌ [AUTH_SERVICE] Admin login failed: $e');
-      throw AuthException('Admin login failed: $e');
     }
   }
 }

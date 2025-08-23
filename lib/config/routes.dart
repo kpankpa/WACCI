@@ -8,12 +8,15 @@ import '../views/profile/profile_screen.dart';
 import '../views/product/product_detail_screen.dart';
 import '../views/category/category_screen.dart';
 import '../views/checkout/checkout_screen.dart';
+import '../views/orders/order_tracking_screen.dart';
 import '../views/admin/admin_main_screen.dart';
 import '../views/admin/admin_dashboard_screen.dart';
 import '../views/admin/admin_products_screen.dart';
-import '../views/admin/admin_orders_screen.dart';
+import '../views/admin/admin_order_management_screen.dart';
 import '../views/admin/admin_users_screen.dart';
 import '../views/admin/admin_data_seeder_screen.dart';
+import '../views/admin/admin_add_product_screen.dart';
+import '../views/admin/admin_edit_product_screen.dart';
 import '../models/product_model.dart';
 
 class AppRoutes {
@@ -34,6 +37,7 @@ class AppRoutes {
   static const String addresses = '/addresses';
   static const String paymentMethods = '/payment-methods';
   static const String orderHistory = '/order-history';
+  static const String orderTracking = '/order-tracking';
   static const String wishlist = '/wishlist';
   static const String support = '/support';
   static const String terms = '/terms';
@@ -42,20 +46,28 @@ class AppRoutes {
   static const String adminMain = '/admin-main';
   static const String adminDashboard = '/admin-dashboard';
   static const String adminProducts = '/admin-products';
-  static const String adminOrders = '/admin-orders';
+  static const String adminOrderManagement = '/admin-order-management';
   static const String adminUsers = '/admin-users';
   static const String adminAddProduct = '/admin-add-product';
+  static const String adminEditProduct = '/admin-edit-product';
   static const String adminDataSeeder = '/admin-data-seeder';
 
   static Route<dynamic> generateRoute(RouteSettings settings) {
+    print('🚀 [NAVIGATION] Generating route: ${settings.name}');
+    if (settings.arguments != null) {
+      print('🚀 [NAVIGATION] Route arguments: ${settings.arguments}');
+    }
+    
     switch (settings.name) {
       case AppRoutes.login:
+        print('🚀 [NAVIGATION] → LoginScreen');
         return MaterialPageRoute(
           builder: (_) => const LoginScreen(),
           settings: settings,
         );
 
       case AppRoutes.register:
+        print('🚀 [NAVIGATION] → RegisterScreen');
         return MaterialPageRoute(
           builder: (_) => const RegisterScreen(),
           settings: settings,
@@ -63,6 +75,7 @@ class AppRoutes {
 
       case AppRoutes.home:
       case AppRoutes.main:
+        print('🚀 [NAVIGATION] → MainScreen');
         return MaterialPageRoute(
           builder: (_) => const MainScreen(),
           settings: settings,
@@ -135,9 +148,9 @@ class AppRoutes {
           settings: settings,
         );
 
-      case AppRoutes.adminOrders:
+      case AppRoutes.adminOrderManagement:
         return MaterialPageRoute(
-          builder: (_) => const AdminOrdersScreen(),
+          builder: (_) => const AdminOrderManagementScreen(),
           settings: settings,
         );
 
@@ -184,6 +197,12 @@ class AppRoutes {
           settings: settings,
         );
 
+      case AppRoutes.orderTracking:
+        return MaterialPageRoute(
+          builder: (_) => const OrderTrackingScreen(),
+          settings: settings,
+        );
+
       case AppRoutes.wishlist:
         return MaterialPageRoute(
           builder: (_) => const PlaceholderScreen(title: 'Wishlist'),
@@ -203,17 +222,32 @@ class AppRoutes {
         );
 
       case AppRoutes.adminAddProduct:
+        print('🚀 [NAVIGATION] → AdminAddProductScreen');
         return MaterialPageRoute(
-          builder: (_) => const PlaceholderScreen(title: 'Add Product'),
+          builder: (_) => const AdminAddProductScreen(),
+          settings: settings,
+        );
+
+      case AppRoutes.adminEditProduct:
+        print('🚀 [NAVIGATION] → AdminEditProductScreen');
+        final product = settings.arguments as ProductModel?;
+        if (product == null) {
+          print('❌ [NAVIGATION] No product provided for edit');
+          return _errorRoute();
+        }
+        return MaterialPageRoute(
+          builder: (_) => AdminEditProductScreen(product: product),
           settings: settings,
         );
 
       default:
+        print('❌ [NAVIGATION] Unknown route: ${settings.name}');
         return _errorRoute();
     }
   }
 
   static Route<dynamic> _errorRoute() {
+    print('🚨 [NAVIGATION] Showing error route');
     return MaterialPageRoute(
       builder: (_) => Scaffold(
         appBar: AppBar(

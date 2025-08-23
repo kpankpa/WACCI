@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconly/iconly.dart';
 import '../../config/theme.dart';
 import '../../utils/data_seeder.dart';
+import '../../data/wacci_product_data.dart';
 import '../../widgets/custom_button.dart';
 
 class AdminDataSeederScreen extends ConsumerStatefulWidget {
@@ -20,31 +21,24 @@ class _AdminDataSeederScreenState extends ConsumerState<AdminDataSeederScreen> {
   Future<void> _seedAllData() async {
     setState(() {
       isSeeding = true;
-      statusMessage = 'Starting comprehensive data seeding...';
+      statusMessage = 'Starting comprehensive WACCI data seeding...';
       progress = 0.0;
     });
 
     try {
+      // Step 1: WACCI Data
+      setState(() {
+        statusMessage = 'Seeding WACCI product categories and data...';
+        progress = 0.3;
+      });
+      await WACCIProductData.seedWACCIData();
+      
       final seeder = DataSeeder();
       
-      // Step 1: Categories
+      // Step 2: Users
       setState(() {
-        statusMessage = 'Seeding categories...';
-        progress = 0.2;
-      });
-      await seeder.seedCategories();
-      
-      // Step 2: Products
-      setState(() {
-        statusMessage = 'Seeding products...';
-        progress = 0.5;
-      });
-      await seeder.seedProducts();
-      
-      // Step 3: Users
-      setState(() {
-        statusMessage = 'Seeding users...';
-        progress = 0.7;
+        statusMessage = 'Setting up admin users...';
+        progress = 0.6;
       });
       await seeder.seedAdminUser();
       

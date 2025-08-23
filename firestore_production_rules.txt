@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if user is admin
+    function isAdmin() {
+      return request.auth != null && 
+             (request.auth.uid == "rpZjgnEZYQNONj5Du2d2NJWWawS2" ||
+              (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+               get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+    }
+    
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function to validate user data
+    function isValidUserData() {
+      return request.resource.data.keys().hasAll(['email', 'fullName', 'role']) &&
+             request.resource.data.role in ['customer', 'admin'];
+    }
+    
+    // Helper function to validate product data
+    function isValidProductData() {
+      return request.resource.data.keys().hasAll(['name', 'price', 'category', 'stockQuantity']) &&
+             request.resource.data.price is number &&
+             request.resource.data.price > 0 &&
+             request.resource.data.stockQuantity is number &&
+             request.resource.data.stockQuantity >= 0;
+    }
+    
+    // 🔒 PRODUCTION SECURITY RULES - Strict access controls
+    
+    // Users collection - Secure access
+    match /users/{userId} {
+      allow read: if isAuthenticated() && 
+                     (request.auth.uid == userId || isAdmin());
+      allow create: if isAuthenticated() && 
+                       request.auth.uid == userId && 
+                       isValidUserData();
+      allow update: if isAuthenticated() && 
+                       request.auth.uid == userId && 
+                       isValidUserData();
+      allow delete: if isAdmin(); // Only admins can delete users
+    }
+    
+    // Products collection - Admin controlled
+    match /products/{productId} {
+      allow read: if true; // Products are public for browsing
+      allow create: if isAdmin() && isValidProductData();
+      allow update: if isAdmin() && isValidProductData();
+      allow delete: if isAdmin();
+    }
+    
+    // Categories collection - Admin controlled
+    match /categories/{categoryId} {
+      allow read: if true; // Categories are public
+      allow create, update, delete: if isAdmin();
+    }
+    
+    // Orders collection - User and admin access
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() && 
+                     (request.auth.uid == resource.data.userId || isAdmin());
+      allow create: if isAuthenticated() && 
+                       request.auth.uid == request.resource.data.userId;
+      allow update: if isAuthenticated() && 
+                       (request.auth.uid == resource.data.userId || isAdmin());
+      allow delete: if isAdmin();
+    }
+    
+    // Reviews collection - Controlled access
+    match /reviews/{reviewId} {
+      allow read: if true; // Reviews are public
+      allow create: if isAuthenticated() && 
+                       request.auth.uid == request.resource.data.userId;
+      allow update: if isAuthenticated() && 
+                       (request.auth.uid == resource.data.userId || isAdmin());
+      allow delete: if isAuthenticated() && 
+                       (request.auth.uid == resource.data.userId || isAdmin());
+    }
+    
+    // Stock transactions - Admin only
+    match /stock_transactions/{transactionId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+    
+    // Wishlist - User specific
+    match /wishlists/{userId} {
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      
+      match /items/{itemId} {
+        allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      }
+    }
+    
+    // Cart - User specific (if moved to Firestore)
+    match /carts/{userId} {
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      
+      match /items/{itemId} {
+        allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      }
+    }
+    
+    // Notifications - User specific
+    match /notifications/{userId} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow write: if isAdmin(); // Only admins can send notifications
+    }
+    
+    // Analytics - Admin only
+    match /analytics/{document=**} {
+      allow read, write: if isAdmin();
+    }
+    
+    // Settings - Admin controlled
+    match /settings/{document} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    // 🚫 Deny all other access
+  }
+}

@@ -27,12 +27,19 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    print('🏠 [MAIN_SCREEN] Building MainScreen...');
     final user = ref.watch(currentUserProvider);
+    print('🏠 [MAIN_SCREEN] Current user: ${user?.email ?? 'null'}');
+    print('🏠 [MAIN_SCREEN] User role: ${user?.role ?? 'null'}');
 
     // Check if user is admin and redirect to admin interface
     if (user?.role == UserRole.admin) {
+      print('🏠 [MAIN_SCREEN] Admin user detected, redirecting to AdminMainScreen');
       return const AdminMainScreen();
     }
+
+    print('🏠 [MAIN_SCREEN] Regular user, showing main navigation with ${_screens.length} screens');
+    print('🏠 [MAIN_SCREEN] Current tab index: $_currentIndex');
 
     return Scaffold(
       body: IndexedStack(
@@ -43,6 +50,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         type: BottomNavigationBarType.fixed,
         currentIndex: _currentIndex,
         onTap: (index) {
+          print('🏠 [MAIN_SCREEN] Tab changed from $_currentIndex to $index');
           setState(() {
             _currentIndex = index;
           });

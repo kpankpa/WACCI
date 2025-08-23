@@ -362,7 +362,6 @@ class DataSeeder {
         email: 'admin@wacci.com',
         phoneNumber: '+233244567890',
         role: UserRole.admin,
-        isEmailVerified: true,
         profileImageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200',
         addresses: [
           Address(
@@ -386,7 +385,6 @@ class DataSeeder {
         email: 'kwame.asante@wacci.com',
         phoneNumber: '+233245678901',
         role: UserRole.staff,
-        isEmailVerified: true,
         profileImageUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200',
         addresses: [
           Address(
@@ -410,7 +408,6 @@ class DataSeeder {
         email: 'ama.mensah@wacci.com',
         phoneNumber: '+233246789012',
         role: UserRole.staff,
-        isEmailVerified: true,
         profileImageUrl: 'https://images.unsplash.com/photo-1494790108755-2616b612b3fd?w=200',
         addresses: [
           Address(
@@ -435,7 +432,6 @@ class DataSeeder {
         email: 'john.doe@gmail.com',
         phoneNumber: '+233247890123',
         role: UserRole.customer,
-        isEmailVerified: true,
         profileImageUrl: 'https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=200',
         addresses: [
           Address(
@@ -458,7 +454,6 @@ class DataSeeder {
         email: 'sarah.johnson@outlook.com',
         phoneNumber: '+233248901234',
         role: UserRole.customer,
-        isEmailVerified: true,
         profileImageUrl: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200',
         addresses: [
           Address(
@@ -481,7 +476,6 @@ class DataSeeder {
         email: 'michael.osei@yahoo.com',
         phoneNumber: '+233249012345',
         role: UserRole.customer,
-        isEmailVerified: true,
         profileImageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200',
         addresses: [
           Address(

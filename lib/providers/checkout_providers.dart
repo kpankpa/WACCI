@@ -61,7 +61,12 @@ class CheckoutService {
     );
 
     // Create order in Firebase
-    final orderId = await _orderService.createOrder(order);
+    final orderId = await _orderService.createOrder(
+      items: order.items,
+      deliveryAddress: order.deliveryAddress,
+      paymentMethod: order.paymentMethod,
+      deliveryOption: order.deliveryOption,
+    );
 
     // Update product stock
     await _updateProductStock(cart);

@@ -21,12 +21,15 @@ class AppLogo extends StatelessWidget {
         children: [
           _buildLogo(),
           const SizedBox(width: 12),
-          Text(
-            'WACCI',
-            style: TextStyle(
-              fontSize: size * 0.8,
-              fontWeight: FontWeight.bold,
-              color: color ?? AppTheme.primaryGreen,
+          Flexible(
+            child: Text(
+              'WACCI',
+              style: TextStyle(
+                fontSize: size * 0.8,
+                fontWeight: FontWeight.bold,
+                color: color ?? AppTheme.primaryGreen,
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],

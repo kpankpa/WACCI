@@ -62,7 +62,7 @@ firebase firestore:indexes --project wacci-seeds-marketplace-2025
 
 ## Security Rules (Important!)
 
-### Firestore Rules (Update after enabling Firestore):
+### Firestore Rules (Updated for Admin Access):
 ```javascript
 rules_version = '2';
 service cloud.firestore {
@@ -79,10 +79,32 @@ service cloud.firestore {
                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
     
-    // Orders are private to users
+    // Orders - allow users to read their own orders, admins to read all
     match /orders/{orderId} {
-      allow read, write: if request.auth != null && 
-                           resource.data.userId == request.auth.uid;
+      allow read: if request.auth != null && 
+                     (resource.data.userId == request.auth.uid || 
+                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
+      allow write: if request.auth != null && 
+                      (resource.data.userId == request.auth.uid || 
+                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
+    }
+    
+    // Categories are readable by all, writable by admins
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if request.auth != null && 
+                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    // Reviews are readable by all, writable by authenticated users
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    
+    // Cart items are private to users
+    match /cart/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }
@@ -93,12 +115,56 @@ service cloud.firestore {
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // Product images - readable by all, writable by admins and authenticated users
+    match /product_images/{imageId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+      allow delete: if request.auth != null && 
+                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    // User profile images - readable by all, writable by owner
+    match /user_profiles/{userId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Category images - readable by all, writable by admins
+    match /category_images/{categoryId} {
+      allow read: if true;
+      allow write: if request.auth != null && 
+                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    // Default rule for other paths
     match /{allPaths=**} {
       allow read: if true;
       allow write: if request.auth != null;
     }
   }
 }
+```
+
+## Storage Configuration
+
+Your Firebase Storage URL: `gs://wacci-seeds-marketplace-2025.firebasestorage.app`
+
+### Storage Structure:
+```
+gs://wacci-seeds-marketplace-2025.firebasestorage.app/
+├── product_images/
+│   ├── product_001.jpg
+│   ├── product_002_0.jpg
+│   └── product_002_1.jpg
+├── user_profiles/
+│   ├── user123.jpg
+│   └── admin_001.jpg
+├── category_images/
+│   ├── grains.jpg
+│   ├── vegetables.jpg
+│   └── legumes.jpg
+└── temp/
+    └── uploads/
 ```
 
 ## Next Steps After Setup

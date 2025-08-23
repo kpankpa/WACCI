@@ -25,6 +25,34 @@ class ProductModel {
   final DateTime? updatedAt;
   final String? createdBy;
 
+  factory ProductModel.fromMap(String docId, Map<String, dynamic> map) {
+    return ProductModel(
+      id: docId,
+      name: map['name'] ?? '',
+      description: map['description'] ?? '',
+      price: (map['price'] ?? 0.0).toDouble(),
+      category: map['category'] ?? '',
+      subCategory: map['subCategory'] ?? '',
+      imageUrls: List<String>.from(map['imageUrls'] ?? []),
+      stockQuantity: map['stockQuantity'] ?? 0,
+      unit: map['unit'] ?? '',
+      weight: map['weight']?.toDouble(),
+      brand: map['brand'],
+      origin: map['origin'],
+      tags: List<String>.from(map['tags'] ?? []),
+      isOrganic: map['isOrganic'] ?? false,
+      isAvailable: map['isAvailable'] ?? false,
+      isFeatured: map['isFeatured'] ?? false,
+      nutrition: map['nutrition'] != null ? ProductNutrition.fromMap(map['nutrition']) : null,
+      plantingGuide: map['plantingGuide'] != null ? PlantingGuide.fromMap(map['plantingGuide']) : null,
+      averageRating: (map['averageRating'] ?? 0.0).toDouble(),
+      reviewCount: map['reviewCount'] ?? 0,
+      createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      updatedAt: (map['updatedAt'] as Timestamp?)?.toDate(),
+      createdBy: map['createdBy'],
+    );
+  }
+
   ProductModel({
     required this.id,
     required this.name,
@@ -67,40 +95,6 @@ class ProductModel {
     specs['Organic'] = isOrganic ? 'Yes' : 'No';
     specs['Stock'] = stockStatus;
     return specs;
-  }
-
-  factory ProductModel.fromMap(Map<String, dynamic> map) {
-    return ProductModel(
-      id: map['id'] ?? '',
-      name: map['name'] ?? '',
-      description: map['description'] ?? '',
-      price: (map['price'] ?? 0.0).toDouble(),
-      category: map['category'] ?? '',
-      subCategory: map['subCategory'] ?? '',
-      imageUrls: List<String>.from(map['imageUrls'] ?? []),
-      stockQuantity: map['stockQuantity'] ?? 0,
-      unit: map['unit'] ?? 'kg',
-      weight: map['weight']?.toDouble(),
-      brand: map['brand'],
-      origin: map['origin'],
-      tags: List<String>.from(map['tags'] ?? []),
-      isOrganic: map['isOrganic'] ?? false,
-      isAvailable: map['isAvailable'] ?? true,
-      isFeatured: map['isFeatured'] ?? false,
-      nutrition: map['nutrition'] != null 
-          ? ProductNutrition.fromMap(map['nutrition']) 
-          : null,
-      plantingGuide: map['plantingGuide'] != null 
-          ? PlantingGuide.fromMap(map['plantingGuide']) 
-          : null,
-      averageRating: (map['averageRating'] ?? 0.0).toDouble(),
-      reviewCount: map['reviewCount'] ?? 0,
-      createdAt: (map['createdAt'] as Timestamp).toDate(),
-      updatedAt: map['updatedAt'] != null 
-          ? (map['updatedAt'] as Timestamp).toDate() 
-          : null,
-      createdBy: map['createdBy'],
-    );
   }
 
   Map<String, dynamic> toMap() {
@@ -267,9 +261,7 @@ class PlantingGuide {
       spacing: map['spacing'],
       waterRequirement: map['waterRequirement'],
       fertilizer: map['fertilizer'],
-      growingTips: map['growingTips'] != null 
-          ? List<String>.from(map['growingTips']) 
-          : null,
+      growingTips: map['growingTips'] != null ? List<String>.from(map['growingTips']) : null,
     );
   }
 
@@ -287,3 +279,4 @@ class PlantingGuide {
     };
   }
 }
+

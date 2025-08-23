@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iconly/iconly.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/user_model.dart';
-import '../admin/admin_dashboard_screen.dart';
-import '../admin/admin_products_screen.dart';
-import '../admin/admin_orders_screen.dart';
-import '../admin/admin_users_screen.dart';
-import '../profile/profile_screen.dart';
 import '../../config/theme.dart';
+import 'admin_dashboard_screen.dart';
+import 'admin_products_screen.dart';
+import 'admin_order_management_screen.dart';
+import 'admin_users_screen.dart';
 
 class AdminMainScreen extends ConsumerStatefulWidget {
   const AdminMainScreen({super.key});
@@ -23,22 +21,22 @@ class _AdminMainScreenState extends ConsumerState<AdminMainScreen> {
   final List<Widget> _screens = [
     const AdminDashboardScreen(),
     const AdminProductsScreen(),
-    const AdminOrdersScreen(),
+    const AdminOrderManagementScreen(),
     const AdminUsersScreen(),
-    const ProfileScreen(isInTabView: true),
   ];
 
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
 
-    // Redirect if not admin
-    if (user?.role != UserRole.admin) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        Navigator.pushReplacementNamed(context, '/home');
+    if (user == null || user.role != UserRole.admin) {
+      Future.microtask(() {
+        Navigator.pushReplacementNamed(context, '/');
       });
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
       );
     }
 
@@ -61,29 +59,20 @@ class _AdminMainScreenState extends ConsumerState<AdminMainScreen> {
         elevation: 8,
         items: const [
           BottomNavigationBarItem(
-            icon: Icon(IconlyLight.chart),
-            activeIcon: Icon(IconlyBold.chart),
+            icon: Icon(Icons.dashboard),
             label: 'Dashboard',
           ),
           BottomNavigationBarItem(
-            icon: Icon(IconlyLight.bag_2),
-            activeIcon: Icon(IconlyBold.bag_2),
+            icon: Icon(Icons.shopping_bag),
             label: 'Products',
           ),
           BottomNavigationBarItem(
-            icon: Icon(IconlyLight.document),
-            activeIcon: Icon(IconlyBold.document),
+            icon: Icon(Icons.shopping_cart),
             label: 'Orders',
           ),
           BottomNavigationBarItem(
-            icon: Icon(IconlyLight.profile),
-            activeIcon: Icon(IconlyBold.profile),
+            icon: Icon(Icons.people),
             label: 'Users',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(IconlyLight.profile),
-            activeIcon: Icon(IconlyBold.profile),
-            label: 'Profile',
           ),
         ],
       ),

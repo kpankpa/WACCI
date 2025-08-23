@@ -9,14 +9,26 @@ import '../../widgets/loading_spinner.dart';
 import '../../widgets/app_logo.dart';
 import 'register_screen.dart';
 
+
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  final String? errorMessage;
+  const LoginScreen({super.key, this.errorMessage});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Show error SnackBar if errorMessage is passed from AuthWrapper
+    if (widget.errorMessage != null && widget.errorMessage!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _showSnackBar(widget.errorMessage!);
+      });
+    }
+  }
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -30,9 +42,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  void _showSnackBar(String message, {bool isError = true}) {
+    if (!mounted) return;
+    
+    // Hide any existing snackbars first
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? AppTheme.errorColor : AppTheme.successColor,
+        duration: const Duration(seconds: 5),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        action: SnackBarAction(
+          label: 'Dismiss',
+          textColor: Colors.white,
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _signIn() async {
     if (!_formKey.currentState!.validate()) {
       print('📝 [LOGIN] Form validation failed');
+      _showSnackBar('Please fill in all required fields correctly');
       return;
     }
 
@@ -52,35 +90,45 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       print('✅ [LOGIN] Sign in successful!');
       print('🔀 [LOGIN] AuthWrapper will handle navigation');
       
-      // If successful, the AuthWrapper will handle navigation
-      // No need to do anything here
-      
     } catch (e) {
       print('❌ [LOGIN] Sign in failed: $e');
       print('🧹 [LOGIN] Clearing auth error state...');
+      
+      String errorMessage = 'Failed to sign in.';
+      if (e.toString().contains('wrong-password')) {
+        errorMessage = 'Incorrect password. Please try again.';
+      } else if (e.toString().contains('user-not-found')) {
+        errorMessage = 'No account found with this email.';
+      } else if (e.toString().contains('invalid-email')) {
+        errorMessage = 'Invalid email address.';
+      } else if (e.toString().contains('too-many-requests')) {
+        errorMessage = 'Too many attempts. Please try again later.';
+      } else if (e.toString().contains('user-disabled')) {
+        errorMessage = 'This account has been disabled. Please contact support.';
+      }
+      
+      _showSnackBar(errorMessage);
       
       // Clear the auth error state to prevent infinite loading
       ref.read(authNotifierProvider.notifier).clearError();
       
       if (mounted) {
-        print('📱 [LOGIN] Updating UI - setting loading to false');
         setState(() => _isLoading = false);
         
-        print('🚨 [LOGIN] Showing error snackbar to user');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString()),
-            backgroundColor: AppTheme.errorColor,
-            duration: const Duration(seconds: 5),
-            action: SnackBarAction(
-              label: 'Dismiss',
-              textColor: Colors.white,
-              onPressed: () {
-                ScaffoldMessenger.of(context).hideCurrentSnackBar();
-              },
-            ),
-          ),
-        );
+        // Show error message
+        String errorMessage = 'An error occurred during sign in.';
+        if (e.toString().contains('wrong-password')) {
+          errorMessage = 'Incorrect password. Please try again.';
+        } else if (e.toString().contains('user-not-found')) {
+          errorMessage = 'No account found with this email.';
+        } else if (e.toString().contains('invalid-email')) {
+          errorMessage = 'Invalid email address.';
+        } else if (e.toString().contains('too-many-requests')) {
+          errorMessage = 'Too many attempts. Please try again later.';
+        }
+        
+        print('🚨 [LOGIN] Showing error snackbar to user: $errorMessage');
+        _showSnackBar(errorMessage);
       }
     }
 
@@ -100,11 +148,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     
     if (email.isEmpty) {
       print('❌ [FORGOT_PASSWORD] Email is empty');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter your email address'),
-        ),
-      );
+      _showSnackBar('Please enter your email address');
       return;
     }
 
@@ -114,22 +158,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       print('✅ [FORGOT_PASSWORD] Reset email sent successfully');
       
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Password reset email sent. Check your inbox.'),
-            backgroundColor: AppTheme.successColor,
-          ),
+        _showSnackBar(
+          'Password reset email sent. Check your inbox.',
+          isError: false
         );
       }
     } catch (e) {
       print('❌ [FORGOT_PASSWORD] Reset failed: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString()),
-            backgroundColor: AppTheme.errorColor,
-          ),
-        );
+        String errorMessage = 'Failed to send reset email.';
+        if (e.toString().contains('user-not-found')) {
+          errorMessage = 'No account found with this email.';
+        } else if (e.toString().contains('invalid-email')) {
+          errorMessage = 'Invalid email address.';
+        }
+        _showSnackBar(errorMessage);
       }
     }
   }
@@ -322,7 +365,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Email: admin@wacci.com\nPassword: wacci123456',
+                        'Use your Firebase admin credentials',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: AppTheme.primaryGreen,
                           fontFamily: 'monospace',

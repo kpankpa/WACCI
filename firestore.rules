@@ -1,46 +1,56 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Users can read and write their own documents
+    
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Users collection - users can read/write their own data
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      allow read: if isAuthenticated(); // Allow all authenticated users to read user data
     }
     
-    // Products are readable by all authenticated users
-    // Only admins can write products
+    // Products collection - readable by all authenticated users, writable by all authenticated users
     match /products/{productId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      allow read, write: if isAuthenticated();
     }
     
-    // Categories are readable by all authenticated users
-    // Only admins can write categories
+    // Categories collection - readable by all authenticated users, writable by all authenticated users
     match /categories/{categoryId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      allow read, write: if isAuthenticated();
     }
     
-    // Orders can be read and written by the user who created them
-    // Admins can read all orders
+    // Orders collection - VERY FLEXIBLE RULES
     match /orders/{orderId} {
-      allow read, write: if request.auth != null && 
-                            (request.auth.uid == resource.data.userId ||
-                             (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+      allow read, write: if isAuthenticated();
     }
     
-    // Cart items can be read and written by the user who owns them
+    // Reviews collection - flexible rules
+    match /reviews/{reviewId} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // Cart collection - flexible rules
     match /carts/{cartId} {
-      allow read, write: if request.auth != null && request.auth.uid == cartId;
+      allow read, write: if isAuthenticated();
     }
     
-    // Allow all other authenticated access for development
+    // Stock transactions - flexible rules
+    match /stock_transactions/{transactionId} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // Storage for file uploads - flexible rules
+    match /uploads/{userId}/{allPaths=**} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // Allow all authenticated users to read/write all documents (development mode)
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if isAuthenticated();
     }
   }
 }
